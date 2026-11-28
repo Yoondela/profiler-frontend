@@ -13,33 +13,22 @@ import {
   reorderGalleryPhotos,
 } from '@/api/sync/SyncGallery';
 import { useAuth0 } from '@auth0/auth0-react';
-import { getUserID } from '@/api/sync/SyncUser';
+import { useUserContext } from '@/api/context/userContext';
 import { useState } from 'react';
 import { GalleryGrid } from './GalleryGrid';
 
 const GalleryManager = () => {
-  const [userId, setUserId] = useState(null);
   const [initialGalleryLoaded, setInitialGalleryLoaded] = useState(false);
   const [galleryImages, setGalleryImages] = useState([]);
 
-  const { user, getAccessTokenSilently } = useAuth0();
+  const { getAccessTokenSilently } = useAuth0();
+  const { appUser_ID: userId } = useUserContext();
 
   const { uploadedGallery, ...props } = useSupabaseUpload({
     allowedMimeTypes: ['image/*'],
     maxFiles: 10,
     maxFileSize: 1000 * 1000 * 10, // 10MB,
   });
-
-  useEffect(() => {
-    if (!user) return;
-
-    async function loadUserId() {
-      const id = await getUserID(getAccessTokenSilently, user.email);
-      setUserId(id);
-    }
-
-    loadUserId();
-  }, [getAccessTokenSilently, user]);
 
   useEffect(() => {
     if (!userId) return;

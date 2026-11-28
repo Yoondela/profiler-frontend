@@ -1,7 +1,6 @@
 'use client';
 
 import axios from 'axios';
-import { useAuth0 } from '@auth0/auth0-react';
 
 // Create a pre-configured axios instance for DRY headers
 const api = axios.create({
@@ -11,64 +10,13 @@ const api = axios.create({
   },
 });
 
-// ---------- HOOK UTILS ----------
-
-// Fetch user by ID
-export const useUserById = (userId) => {
-  const { getAccessTokenSilently } = useAuth0();
-
-  const getUserById = async () => {
-    try {
-      const token = await getAccessTokenSilently({
-        audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-      });
-
-      const res = await api.get(`/users/${userId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      return res.data;
-    } catch (err) {
-      console.error('Error fetching user by ID:', err.response?.data || err);
-      throw err;
-    }
-  };
-
-  return { getUserById };
-};
-
-// Fetch user by email
-export const useUserByEmail = (email) => {
-  const { getAccessTokenSilently } = useAuth0();
-
-  const getUserByEmail = async () => {
-    try {
-      const token = await getAccessTokenSilently({
-        audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-      });
-
-      const res = await api.get(`/users/email/${encodeURIComponent(email)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      return res.data;
-    } catch (err) {
-      console.error('Error fetching user by email:', err.response?.data || err);
-      throw err;
-    }
-  };
-
-  return { getUserByEmail };
-};
-
-// ---------- NEW FUNCTION: getUserID ----------
-export const getUserID = async (getAccessTokenSilently, email) => {
+export const getUserID = async (getAccessTokenSilently) => {
   try {
     const token = await getAccessTokenSilently({
       audience: import.meta.env.VITE_AUTH0_AUDIENCE,
     });
 
-    const res = await api.get(`/users/email/${encodeURIComponent(email)}`, {
+    const res = await api.get('/users/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
 
@@ -79,7 +27,10 @@ export const getUserID = async (getAccessTokenSilently, email) => {
     console.log('Fetched backend user ID:', res.data._id);
     return res.data._id;
   } catch (err) {
-    console.error('Error fetching backend user ID:', err.response?.data || err);
+    console.error(
+      'Error fetching current backend user ID:',
+      err.response?.data || err
+    );
     throw err;
   }
 };
