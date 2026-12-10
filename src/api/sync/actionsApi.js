@@ -6,10 +6,13 @@ export const respondToBooking = async (
   action,
   providerId = null
 ) => {
-  const { data } = await apiClient.patch(`/actions/respond/${bookingId}`, {
-    action,
-    providerId,
-  });
+  const { data } = await apiClient.patch(
+    `/actions/bookings/${bookingId}/respond`,
+    {
+      action,
+      providerId,
+    }
+  );
 
   return data;
 };
