@@ -1,6 +1,5 @@
 import { useApiClient } from '@/api/useApiClient';
 import { useAuth0 } from '@auth0/auth0-react';
-import { getUserID } from '@/api/sync/SyncUser';
 import { useEffect, useState, Fragment } from 'react';
 import { Menu, Transition } from '@headlessui/react';
 import ProfileHeader from '../ProfileHeader';
@@ -34,26 +33,14 @@ export default function UserSchedule() {
   const [todayIsBooked, setTodayIsBooked] = useState(false);
   // const [selectedDayBooking, setSelectedDayBooking] = new Date();
 
-  const { user, isAuthenticated, getAccessTokenSilently } = useAuth0();
-  const [backendUserId, setBackendUserId] = useState(null);
+  const { user, isAuthenticated } = useAuth0();
   const api = useApiClient();
 
   useEffect(() => {
-    async function loadBackendUser() {
-      if (!isAuthenticated || !user) return;
-      const id = await getUserID(getAccessTokenSilently, user.email);
-      setBackendUserId(id);
-    }
-    loadBackendUser();
-  }, [isAuthenticated, user, getAccessTokenSilently]);
-
-  useEffect(() => {
-    if (!backendUserId) return;
+    if (!isAuthenticated || !user) return;
     async function fetchBookings() {
       try {
-        const res = await api.get(
-          `/bookings/client/${backendUserId}?status=accepted`
-        );
+        const res = await api.get('/bookings/me/client?status=accepted');
         console.log('res.data:', res.data);
         const mapped = res.data.map((b) => {
           console.log(b);
@@ -89,7 +76,7 @@ export default function UserSchedule() {
       }
     }
     fetchBookings();
-  }, [backendUserId, api]);
+  }, [isAuthenticated, user, api]);
 
   const selectedDayBookings = bookings.filter((b) =>
     isSameDay(parseISO(b.startDatetime), selectedDay)

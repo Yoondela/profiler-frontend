@@ -9,7 +9,6 @@ import axios from 'axios';
 import { useSocket } from './socketContext';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useUserContext } from './userContext';
-import { fetchPortfolioEdits } from '../sync/SyncPortfolio';
 
 const BookingsContext = createContext(null);
 
@@ -54,19 +53,8 @@ export function BookingsProvider({ children }) {
         const token = await getAccessTokenSilently({
           audience: import.meta.env.VITE_AUTH0_AUDIENCE,
         });
-        const portfolio = await fetchPortfolioEdits(token);
-        const companyId =
-          typeof portfolio.company === 'object'
-            ? portfolio.company?._id
-            : portfolio.company;
-        const businessId = companyId || portfolio._id;
-
-        if (!businessId) {
-          throw new Error('No Portfolio action owner found');
-        }
-
         const res = await axios.get(
-          `${import.meta.env.VITE_API_URL}/actions/unresolved/${businessId}`,
+          `${import.meta.env.VITE_API_URL}/actions/me/pending`,
           {
             headers: { Authorization: `Bearer ${token}` },
           }
