@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useApiClient } from '@/api/useApiClient';
-import { getUserID } from '@/api/sync/SyncUser';
 
 import ProviderBookingCard from './ProviderBookingCard';
 
@@ -19,15 +18,11 @@ export default function ProviderBookingsCompleted() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const providerId = await getUserID(getAccessTokenSilently, user.email);
       const token = await getAccessTokenSilently();
 
-      const res = await api.get(
-        `/bookings/provider/${providerId}?status=completed`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await api.get('/bookings/me/provider?status=completed', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       setRequests(res.data);
     } catch (err) {

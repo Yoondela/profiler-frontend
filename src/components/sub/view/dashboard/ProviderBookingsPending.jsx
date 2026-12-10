@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useApiClient } from '@/api/useApiClient';
-import { getUserID } from '@/api/sync/SyncUser';
 
 import ProviderBookingCard from './ProviderBookingCard';
 
@@ -26,7 +25,6 @@ export default function ProviderBookingsPending() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const providerId = await getUserID(getAccessTokenSilently, user.email);
       const token = await getAccessTokenSilently();
 
       const res = await api.get(`/bookings/pending`, {
@@ -44,18 +42,18 @@ export default function ProviderBookingsPending() {
   const handleUpdateStatus = async (bookingId, newStatus) => {
     try {
       const token = await getAccessTokenSilently();
-      const providerId = await getUserID(getAccessTokenSilently, user.email);
 
       await api.patch(
         `/bookings/status/${bookingId}`,
-        { status: newStatus, providerId },
+        { status: newStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
       setRequests((prev) => prev.filter((r) => r._id !== bookingId));
     } catch (err) {
       console.error(err);
-      alert(`Could not ${newStatus} booking`);
+      const action = newStatus === 'ignored' ? 'ignore' : 'accept';
+      alert(`Could not ${action} booking`);
     }
   };
 
@@ -89,10 +87,10 @@ export default function ProviderBookingsPending() {
                 Accept
               </Button>
               <Button
-                variant="destructive"
-                onClick={() => handleUpdateStatus(req._id, 'rejected')}
+                variant="outline"
+                onClick={() => handleUpdateStatus(req._id, 'ignored')}
               >
-                Reject
+                Ignore
               </Button>
             </>
           }

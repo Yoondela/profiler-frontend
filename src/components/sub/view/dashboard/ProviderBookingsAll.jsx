@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useApiClient } from '@/api/useApiClient';
-import { getUserID } from '@/api/sync/SyncUser';
 import ProviderBookingCard from './ProviderBookingCard';
 
 import {
@@ -25,15 +24,11 @@ export default function ProviderBookingsAll() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const providerId = await getUserID(getAccessTokenSilently, user.email);
       const token = await getAccessTokenSilently();
 
-      const res = await api.get(
-        `/bookings/provider/${providerId}?status=accepted`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+      const res = await api.get('/bookings/me/provider?status=accepted', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       setRequests(res.data);
     } catch (err) {
@@ -46,13 +41,10 @@ export default function ProviderBookingsAll() {
   const markCompleted = async (bookingId) => {
     try {
       const token = await getAccessTokenSilently();
-      const providerId = await getUserID(getAccessTokenSilently, user.email);
 
-      await api.patch(
-        `/bookings/status/${bookingId}`,
-        { status: 'completed', providerId },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      await api.patch(`/bookings/${bookingId}/complete`, undefined, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       setRequests((prev) => prev.filter((r) => r._id !== bookingId));
     } catch (err) {
