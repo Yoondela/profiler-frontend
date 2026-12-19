@@ -163,6 +163,13 @@ export function ServiceRequestWSProvider({ children }) {
     setActiveRequest(null);
   };
 
+  const showRequestCreated = (request) => {
+    setRequestCreated(request);
+    setRequestAwarded(null);
+    setRequestTaken(false);
+    setRequestAccepted(null);
+  };
+
   /*
   -----------------------------
   CLEAR UI STATE
@@ -174,6 +181,10 @@ export function ServiceRequestWSProvider({ children }) {
     setRequestTaken(false);
     setRequestAwarded(null);
     setRequestAccepted(null);
+  };
+
+  const clearRequestCreated = () => {
+    setRequestCreated(null);
   };
 
   return (
@@ -189,6 +200,8 @@ export function ServiceRequestWSProvider({ children }) {
 
         acceptRequest,
         ignoreRequest,
+        showRequestCreated,
+        clearRequestCreated,
         clearRequest,
       }}
     >

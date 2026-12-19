@@ -39,45 +39,45 @@ export default function GetServicePanel({
 
   const MOCK_ADDRESS = {
     address:
-      '1 Lower Long Street, Cape Town City Centre, Cape Town, 8001, South Africa',
-    placeId: 'mock-place-id-001',
-    lng: 18.4233,
-    lat: -33.9154,
+      '5 Bridlepath Road, Nahoon Valley Park, East London, 5241, South Africa',
+    placeId: 'mock-bridlepath-place-id',
+    lng: 27.9077,
+    lat: -32.9563,
     geometry: {
       location: {
-        lat: -33.9154,
-        lng: 18.4233,
+        lat: -32.9563,
+        lng: 27.9077,
       },
     },
     addressComponents: [
       {
-        long_name: '1',
-        short_name: '1',
+        long_name: '5',
+        short_name: '5',
         types: ['street_number'],
       },
       {
-        long_name: 'Lower Long Street',
-        short_name: 'Lower Long St',
+        long_name: 'Bridlepath Road',
+        short_name: 'Bridlepath Rd',
         types: ['route'],
       },
       {
-        long_name: 'Cape Town City Centre',
-        short_name: 'Cape Town City Centre',
+        long_name: 'Nahoon Valley Park',
+        short_name: 'Nahoon Valley Park',
         types: ['sublocality'],
       },
       {
-        long_name: 'Cape Town',
-        short_name: 'Cape Town',
+        long_name: 'East London',
+        short_name: 'East London',
         types: ['locality'],
       },
       {
-        long_name: 'Western Cape',
-        short_name: 'WC',
+        long_name: 'Eastern Cape',
+        short_name: 'EC',
         types: ['administrative_area_level_1'],
       },
       {
-        long_name: '8001',
-        short_name: '8001',
+        long_name: '5241',
+        short_name: '5241',
         types: ['postal_code'],
       },
       {

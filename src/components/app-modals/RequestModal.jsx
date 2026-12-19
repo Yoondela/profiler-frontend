@@ -72,6 +72,8 @@ export default function RequestModal({
   const clientName = requestData?.client?.name || 'Unknown user';
   const serviceName = requestData?.service?.name || 'Unknown service';
   const address = getAddress(requestData);
+  const noNearbyProviders =
+    requestCreated?.matching?.outcome === 'no_nearby_providers';
 
   const acceptAction = actions.accept || {};
   const ignoreAction = actions.ignore || {};
@@ -80,7 +82,15 @@ export default function RequestModal({
 
   // Request response timer
   useEffect(() => {
-    if (!open || requestTaken || requestAwarded || requestAccepted) return;
+    if (
+      !open ||
+      !requestData ||
+      requestCreated ||
+      requestTaken ||
+      requestAwarded ||
+      requestAccepted
+    )
+      return;
 
     setProgress(100);
     setClosingCountdown(null);
@@ -104,9 +114,11 @@ export default function RequestModal({
     return () => clearInterval(interval);
   }, [
     open,
+    requestCreated,
     requestTaken,
     requestAwarded,
     requestAccepted,
+    requestData,
     timeoutSeconds,
     ignoreOnClick,
     onOpenChange,
@@ -157,7 +169,7 @@ export default function RequestModal({
   };
 
   const handleIgnore = () => {
-    ignoreAction.onClick?.();
+    if (!requestCreated) ignoreAction.onClick?.();
     onOpenChange(false);
   };
 
@@ -171,7 +183,9 @@ export default function RequestModal({
               : requestAccepted
                 ? 'Request Accepted'
                 : requestCreated
-                  ? ''
+                  ? noNearbyProviders
+                    ? 'No nearby providers'
+                    : ''
                   : requestTaken
                     ? ''
                     : 'New request'}
@@ -223,51 +237,69 @@ export default function RequestModal({
                   </div>
                 </div>
               ) : requestCreated ? (
-                <div className="flex flex-col items-center justify-center gap-6 w-full">
-                  <div className="text-xl font-bold text-gray-600 animate-pulse">
-                    Looking for providers...
-                  </div>
-                  <div className="space-y-1">
-                    <div>
-                      <span className="font-medium">
-                        {requestCreated.service.name} service for
-                      </span>{' '}
-                      {requestCreated.forAddress.formatted}
+                noNearbyProviders ? (
+                  <div className="flex flex-col items-center justify-center gap-6 w-full">
+                    <div className="text-xl font-bold text-gray-600">
+                      No nearby providers found
                     </div>
+                    <div className="space-y-1 text-center">
+                      <div>
+                        No available providers matching this request were found
+                        within {requestCreated.matching.radiusKm} km of this
+                        address.
+                      </div>
+                    </div>
+                    <AlertDialogAction onClick={() => onOpenChange(false)}>
+                      Close
+                    </AlertDialogAction>
                   </div>
-                  <div
-                    className="relative ml-3 h-1 w-full overflow-hidden rounded-full bg-blue-100"
-                    style={{
-                      WebkitMaskImage:
-                        'linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%)',
-                      maskImage:
-                        'linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%)',
-                    }}
-                  >
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-6 w-full">
+                    <div className="text-xl font-bold text-gray-600 animate-pulse">
+                      Looking for providers...
+                    </div>
+                    <div className="space-y-1">
+                      <div>
+                        <span className="font-medium">
+                          {requestCreated.service.name} service for
+                        </span>{' '}
+                        {requestCreated.forAddress.formatted}
+                      </div>
+                    </div>
                     <div
-                      className="h-full w-1/2 bg-blue-400"
+                      className="relative ml-3 h-1 w-full overflow-hidden rounded-full bg-blue-100"
                       style={{
-                        animation:
-                          'request-modal-pingpong 3.2s ease-in-out infinite',
+                        WebkitMaskImage:
+                          'linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%)',
+                        maskImage:
+                          'linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%)',
                       }}
-                    />
-                  </div>
-                  <style>
-                    {`
+                    >
+                      <div
+                        className="h-full w-1/2 bg-blue-400"
+                        style={{
+                          animation:
+                            'request-modal-pingpong 3.2s ease-in-out infinite',
+                        }}
+                      />
+                    </div>
+                    <style>
+                      {`
                       @keyframes request-modal-pingpong {
                         0% { transform: translateX(-10%); }
                         50% { transform: translateX(110%); }
                         100% { transform: translateX(-10%); }
                       }
                     `}
-                  </style>
-                  <AlertDialogCancel
-                    onClick={handleIgnore}
-                    disabled={ignoreAction.disabled}
-                  >
-                    {ignoreAction.label || 'Cancel'}
-                  </AlertDialogCancel>
-                </div>
+                    </style>
+                    <AlertDialogCancel
+                      onClick={handleIgnore}
+                      disabled={ignoreAction.disabled}
+                    >
+                      {ignoreAction.label || 'Cancel'}
+                    </AlertDialogCancel>
+                  </div>
+                )
               ) : requestTaken ? (
                 <div className="flex items-center justify-center w-full">
                   <div className="text-xl font-bold text-gray-600">

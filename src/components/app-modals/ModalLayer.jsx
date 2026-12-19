@@ -10,6 +10,7 @@ export default function ModalLayer() {
     requestTaken,
     requestAwarded,
     requestAccepted,
+    clearRequestCreated,
     clearRequest,
     acceptRequest,
     ignoreRequest,
@@ -52,7 +53,13 @@ export default function ModalLayer() {
           requestAccepted
         }
         requestData={activeRequest}
-        onOpenChange={clearRequest}
+        onOpenChange={() => {
+          if (requestCreated) {
+            clearRequestCreated();
+            return;
+          }
+          clearRequest();
+        }}
         actions={{
           accept: {
             onClick: () => acceptRequest(activeRequest._id),

@@ -15,14 +15,17 @@ import { usePublicPageStore } from '@/components/public-profile/publicPageStore'
 import { useApiClient } from '@/api/useApiClient';
 import { createBooking, createDirectBooking } from '@/api/sync/SyncBooking';
 import { createRequest } from '@/api/sync/SyncRequest';
+import { useServiceWSRequest } from '@/api/context/ServiceRequestSocketContext';
 import { ArrowUp } from 'lucide-react';
 
 export function RequestDrawer({ mode, open, onOpenChange }) {
   console.log('RequestDrawer mode:', mode);
   const bookingState = useServiceBooking();
   const requestState = useServiceRequest();
+  const { showRequestCreated } = useServiceWSRequest();
   const selectedMember = usePublicPageStore((state) => state.selectedMember);
   const [sending, setSending] = useState(false);
+  const [submittingRequest, setSubmittingRequest] = useState(false);
   const [localNote, setLocalNote] = useState(null);
   const api = useApiClient();
 
@@ -83,10 +86,14 @@ export function RequestDrawer({ mode, open, onOpenChange }) {
             alert(`Booking failed: ${message}`);
           });
       } else if (mode === 'request') {
-        // Call createBooking API
+        if (submittingRequest) return;
+
+        setSubmittingRequest(true);
         createRequest(api, requestPayload)
           .then((data) => {
             console.log('✅ Request created:', data);
+            showRequestCreated(data);
+            onOpenChange(false);
           })
           .catch((err) => {
             console.error('❌ createRequest failed', err);
@@ -94,6 +101,9 @@ export function RequestDrawer({ mode, open, onOpenChange }) {
               err?.data?.message || err?.message || 'Something went wrong';
             console.log(`Request failed: ${message}`);
             alert(`Request failed: ${message}`);
+          })
+          .finally(() => {
+            setSubmittingRequest(false);
           });
       }
     } catch (err) {
@@ -141,8 +151,9 @@ export function RequestDrawer({ mode, open, onOpenChange }) {
                 variant="outline"
                 className="w-auto bg-black text-white cursor-pointer"
                 onClick={handleConfirm}
+                disabled={mode === 'request' && submittingRequest}
               >
-                Confirm
+                {submittingRequest ? 'Submitting...' : 'Confirm'}
               </Button>
             </div>
           </DrawerFooter>

@@ -28,5 +28,7 @@ export default defineConfig({
         changeOrigin: true,
       },
     },
+    host: '0.0.0.0',
+    allowedHosts: ['screenshots-proceedings-equity-efficient.trycloudflare.com'],
   },
 });
