@@ -59,3 +59,10 @@ export const updateProfile = async (api, userEmail, changes) => {
   );
   return res.data;
 };
+
+/** Delete one saved address owned by the authenticated application user */
+export const deleteSavedAddress = async (api, addressId) => {
+  if (!addressId) throw new Error('No saved address provided');
+  const res = await api.delete(`/profiles/saved-addresses/${addressId}`);
+  return res.data;
+};

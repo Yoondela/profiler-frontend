@@ -10,6 +10,8 @@ import { useCity } from '@/components/city/context/cityContext';
 import { getLatLngBounds } from '@/utils/getCityBounds';
 import { RequestDrawer } from '../confirm/confirm';
 import { Autocomplete } from '@react-google-maps/api';
+import SavedAddressSelect from '../SavedAddressSelect';
+import { useUserContext } from '@/api/context/userContext';
 
 export default function ServiceRequestForm() {
   // ---------------------------
@@ -19,6 +21,8 @@ export default function ServiceRequestForm() {
     useServiceRequest();
 
   const { city } = useCity();
+  const { userAccountCtx } = useUserContext();
+  const savedAddresses = userAccountCtx?.profile?.savedAddresses || [];
 
   const MOCK_ADDRESS = {
     address:
@@ -96,6 +100,23 @@ export default function ServiceRequestForm() {
     });
   };
 
+  const handleSavedAddressChange = (addressId) => {
+    const savedAddress = savedAddresses.find(({ _id }) => _id === addressId);
+    if (!savedAddress) {
+      setUserLocation(null);
+      return;
+    }
+
+    setUserLocation({
+      address: savedAddress.formatted,
+      placeId: savedAddress.placeId,
+      addressComponents: savedAddress.addressComponents,
+      savedAddressId: savedAddress._id,
+      lng: savedAddress.location?.coordinates?.[0],
+      lat: savedAddress.location?.coordinates?.[1],
+    });
+  };
+
   const handleContinue = () => {
     if (!userService) return;
     if (!userLocation?.address) {
@@ -126,6 +147,11 @@ export default function ServiceRequestForm() {
         {/* LOCATION INPUT */}
         <div className="input-container">
           <LocationIcon width="20" height="20" className="location-icon" />
+          <SavedAddressSelect
+            addresses={savedAddresses}
+            value={userLocation?.savedAddressId}
+            onChange={handleSavedAddressChange}
+          />
           {typeof window !== 'undefined' && window.google ? (
             <div className="local">
               <Autocomplete

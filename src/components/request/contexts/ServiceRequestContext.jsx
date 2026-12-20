@@ -34,7 +34,7 @@ export const ServiceRequestProvider = ({ children }) => {
   }, [user, isAuthenticated]);
 
   let job = JSON.stringify(serviceTasks || {});
-  
+
   let address = {
     address: userLocation?.address,
     placeId: userLocation?.placeId,
@@ -53,6 +53,7 @@ export const ServiceRequestProvider = ({ children }) => {
     service: userService,
     description: JSON.stringify(serviceTasks || {}),
     forAddress: address,
+    savedAddressId: userLocation?.savedAddressId,
     note: userNote || '',
     selectedSize: subjectSize,
   };

@@ -74,6 +74,7 @@ export const ServiceBookingProvider = ({ children }) => {
     forDate: userDate,
     forTime: userTime,
     forAddress: address,
+    savedAddressId: userLocation?.savedAddressId,
     note: userNote || '',
     selectedSize: subjectSize,
   };

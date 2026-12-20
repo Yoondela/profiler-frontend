@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useServiceBooking } from '@/components/request/contexts/ServiceBookingContext';
 import { RequestDrawer } from '@/components/request/confirm/confirm';
+import SavedAddressSelect from '@/components/request/SavedAddressSelect';
+import { useUserContext } from '@/api/context/userContext';
 
 export default function GetServicePanel({
   providerId,
@@ -28,6 +30,8 @@ export default function GetServicePanel({
     setServiceTasks,
     setNote,
   } = useServiceBooking();
+  const { userAccountCtx } = useUserContext();
+  const savedAddresses = userAccountCtx?.profile?.savedAddresses || [];
 
   const [serviceTypes, setServiceTypes] = useState(['']);
   const [date, setDate] = useState('');
@@ -36,6 +40,7 @@ export default function GetServicePanel({
   const [description, setDescription] = useState('');
   const [note, setNoteValue] = useState('');
   const [showConfirmDrawer, setShowConfirmDrawer] = useState(false);
+  const [savedAddressId, setSavedAddressId] = useState(null);
 
   const MOCK_ADDRESS = {
     address:
@@ -121,7 +126,21 @@ export default function GetServicePanel({
     setUserService(cleanedServiceTypes.join(', '));
     setUserDate(date);
     setUserTime(time);
-    setUserLocation(MOCK_ADDRESS);
+    const savedAddress = savedAddresses.find(
+      ({ _id }) => _id === savedAddressId
+    );
+    setUserLocation(
+      savedAddress
+        ? {
+            address: savedAddress.formatted,
+            placeId: savedAddress.placeId,
+            addressComponents: savedAddress.addressComponents,
+            savedAddressId: savedAddress._id,
+            lng: savedAddress.location?.coordinates?.[0],
+            lat: savedAddress.location?.coordinates?.[1],
+          }
+        : MOCK_ADDRESS
+    );
     setServiceTasks(
       description.trim() ? { description: description.trim() } : {}
     );
@@ -148,6 +167,11 @@ export default function GetServicePanel({
       </div>
 
       <div className="space-y-4">
+        <SavedAddressSelect
+          addresses={savedAddresses}
+          value={savedAddressId}
+          onChange={setSavedAddressId}
+        />
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Service type <span className="text-red-500">*</span>

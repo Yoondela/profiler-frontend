@@ -12,6 +12,7 @@ import { useApiClient } from '@/api/useApiClient';
 import {
   diffShallow,
   diffPreferences,
+  deleteSavedAddress,
   fetchProfile,
   updateProfile,
 } from '../../../api/sync/SyncProfile'; // adjust path as needed
@@ -38,6 +39,7 @@ export default function UserProfileView() {
   // Button spinners
   const [savingBasic, setSavingBasic] = useState(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
+  const [deletingAddressId, setDeletingAddressId] = useState(null);
 
   // Forms
   const [basicFormData, setBasicFormData] = useState({
@@ -111,7 +113,6 @@ export default function UserProfileView() {
         email: profile?.notificationSettings?.email ?? true,
         sms: profile?.notificationSettings?.sms ?? false,
       },
-      savedAddresses: profile?.savedAddresses ?? [],
     });
   }, [userAccount]);
 
@@ -180,30 +181,28 @@ export default function UserProfileView() {
     }));
   };
 
-  const addSavedAddress = () => {
-    setPreferencesFormData((prev) => ({
-      ...prev,
-      savedAddresses: [
-        ...(prev.savedAddresses || []),
-        { label: '', address: '' },
-      ],
-    }));
-  };
-
-  const updateSavedAddress = (index, field, value) => {
-    setPreferencesFormData((prev) => {
-      const list = [...(prev.savedAddresses || [])];
-      list[index] = { ...list[index], [field]: value };
-      return { ...prev, savedAddresses: list };
-    });
-  };
-
-  const removeSavedAddress = (index) => {
-    setPreferencesFormData((prev) => {
-      const list = [...(prev.savedAddresses || [])];
-      list.splice(index, 1);
-      return { ...prev, savedAddresses: list };
-    });
+  const handleDeleteSavedAddress = async (addressId) => {
+    try {
+      setDeletingAddressId(addressId);
+      const result = await deleteSavedAddress(api, addressId);
+      setUserAccountCtx((previous) =>
+        previous
+          ? {
+              ...previous,
+              profile: {
+                ...previous.profile,
+                savedAddresses: result.savedAddresses || [],
+              },
+            }
+          : previous
+      );
+      toast.success('Saved address deleted');
+    } catch (err) {
+      console.error('Failed to delete saved address:', err);
+      toast.error(err.data?.message || 'Could not delete saved address');
+    } finally {
+      setDeletingAddressId(null);
+    }
   };
 
   const handleSavePreferences = async () => {
@@ -213,7 +212,6 @@ export default function UserProfileView() {
         email: profile?.notificationSettings?.email ?? true,
         sms: profile?.notificationSettings?.sms ?? false,
       },
-      savedAddresses: profile?.savedAddresses ?? [],
     };
 
     const changed = diffPreferences(originalPrefs, preferencesFormData);
@@ -384,59 +382,28 @@ export default function UserProfileView() {
               {/* Saved Addresses */}
               <div className="info-block">
                 <strong>Saved Addresses</strong>
-                {isEditingPreferences ? (
-                  <div className="saved-addresses-editor">
-                    {(preferencesFormData.savedAddresses || []).map(
-                      (entry, idx) => (
-                        <div key={idx} className="saved-address-row">
-                          <input
-                            type="text"
-                            placeholder="Label (e.g. Home)"
-                            value={entry.label || ''}
-                            onChange={(e) =>
-                              updateSavedAddress(idx, 'label', e.target.value)
-                            }
-                            className="edit-field"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Address"
-                            value={entry.address || ''}
-                            onChange={(e) =>
-                              updateSavedAddress(idx, 'address', e.target.value)
-                            }
-                            className="edit-field"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removeSavedAddress(idx)}
-                            className="btn-remove"
-                          >
-                            Remove
-                          </button>
-                        </div>
-                      )
-                    )}
-                    <button
-                      type="button"
-                      onClick={addSavedAddress}
-                      className="btn-add"
-                    >
-                      + Add address
-                    </button>
-                  </div>
-                ) : (
+                {profile.savedAddresses?.length > 0 ? (
                   <ul>
-                    {profile.savedAddresses?.length > 0 ? (
-                      profile.savedAddresses.map((entry, idx) => (
-                        <li key={idx}>
-                          <strong>{entry.label}:</strong> {entry.address}
-                        </li>
-                      ))
-                    ) : (
-                      <li>No saved addresses</li>
-                    )}
+                    {profile.savedAddresses.map((entry) => (
+                      <li key={entry._id} className="flex items-center gap-3">
+                        <span>
+                          <strong>{entry.label}:</strong> {entry.formatted}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSavedAddress(entry._id)}
+                          disabled={deletingAddressId === entry._id}
+                          className="btn-remove"
+                        >
+                          {deletingAddressId === entry._id
+                            ? 'Deleting…'
+                            : 'Delete'}
+                        </button>
+                      </li>
+                    ))}
                   </ul>
+                ) : (
+                  <p>No saved addresses</p>
                 )}
               </div>
             </div>
