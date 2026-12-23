@@ -126,8 +126,8 @@ function ProviderPicker({ booking }) {
                 <input
                   type="radio"
                   name={`assign-${booking._id}`}
-                  checked={selected === member.user}
-                  onChange={() => setSelected(member.user)}
+                  checked={selected === member.user?._id}
+                  onChange={() => setSelected(member.user?._id ?? '')}
                   className="mt-1"
                 />
 
@@ -196,8 +196,8 @@ function ProviderPicker({ booking }) {
                 <input
                   type="radio"
                   name={`assign-${booking._id}`}
-                  checked={selected === preferred.user}
-                  onChange={() => setSelected(preferred.user)}
+                  checked={selected === preferred.user?._id}
+                  onChange={() => setSelected(preferred.user?._id ?? '')}
                 />
 
                 <div>

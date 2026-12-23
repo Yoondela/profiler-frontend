@@ -106,6 +106,7 @@ export const PortfolioProvider = ({ children }) => {
                   _id: company._id,
                   name: company.name,
                   publicUrl: companyResult.value.data.publicUrl,
+                  members: company.members,
                 },
                 portfolio: {
                   type: 'company',
