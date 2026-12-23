@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useApiClient } from '@/api/useApiClient';
 import useSavedAddressSearch from '@/hooks/useSavedAddressSearch';
+import { mergeAddressResults } from './addressResultMerge';
 
 export default function AddressSearchInput({
   value = '',
@@ -9,6 +10,7 @@ export default function AddressSearchInput({
   placeholder = 'Location',
   className = 'location-input',
   showEmptyState = true,
+  googlePredictions = [],
 }) {
   // The hook owns API timing and results; this component owns dropdown
   // visibility and selection behavior.
@@ -20,6 +22,12 @@ export default function AddressSearchInput({
     api,
     normalizedValue
   );
+  // Google predictions are intentionally empty until billing is available;
+  // the merge rule is ready so they can be appended without changing UI code.
+  const results = mergeAddressResults({
+    savedAddresses: addresses,
+    googlePredictions,
+  });
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef(null);
@@ -30,7 +38,7 @@ export default function AddressSearchInput({
     open &&
     hasSearchQuery &&
     (loading ||
-      addresses.length > 0 ||
+      results.length > 0 ||
       (showEmptyState && (error || (!loading && !error))));
 
   useEffect(() => {
@@ -52,8 +60,9 @@ export default function AddressSearchInput({
   const handleSelect = (address) => {
     // Return both the visible formatted value and the full saved record so
     // the parent can submit savedAddressId and coordinates.
+    if (address.source !== 'saved') return;
     onChange(address.formatted);
-    onSelect(address);
+    onSelect(address.address);
     setOpen(false);
     setActiveIndex(-1);
   };
@@ -66,24 +75,24 @@ export default function AddressSearchInput({
       return;
     }
 
-    if (!open || addresses.length === 0) return;
+    if (!open || results.length === 0) return;
 
     // Keep keyboard navigation bounded to the currently returned saved rows.
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setActiveIndex((previous) => (previous + 1) % addresses.length);
+      setActiveIndex((previous) => (previous + 1) % results.length);
     }
 
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((previous) =>
-        previous <= 0 ? addresses.length - 1 : previous - 1
+        previous <= 0 ? results.length - 1 : previous - 1
       );
     }
 
     if (event.key === 'Enter' && activeIndex >= 0) {
       event.preventDefault();
-      handleSelect(addresses[activeIndex]);
+      handleSelect(results[activeIndex]);
     }
   };
 
@@ -106,7 +115,7 @@ export default function AddressSearchInput({
         aria-controls={resultsId}
         aria-activedescendant={
           activeIndex >= 0
-            ? `${resultsId}-${addresses[activeIndex]._id}`
+            ? `${resultsId}-${results[activeIndex].id}`
             : undefined
         }
       />
@@ -130,27 +139,27 @@ export default function AddressSearchInput({
             </li>
           )}
 
-          {showEmptyState && !loading && !error && addresses.length === 0 && (
+          {showEmptyState && !loading && !error && results.length === 0 && (
             <li className="px-4 py-2 text-sm text-gray-500">
               No saved addresses found.
             </li>
           )}
 
-          {addresses.map((address, index) => (
+          {results.map((result, index) => (
             <li
-              key={address._id}
-              id={`${resultsId}-${address._id}`}
+              key={result.id}
+              id={`${resultsId}-${result.id}`}
               role="option"
               aria-selected={index === activeIndex}
               onMouseDown={(event) => {
                 event.preventDefault();
-                handleSelect(address);
+                handleSelect(result);
               }}
               className={`cursor-pointer px-4 py-2 text-sm ${
                 index === activeIndex ? 'bg-gray-100' : 'hover:bg-gray-50'
               }`}
             >
-              {address.formatted}
+              {result.formatted}
             </li>
           ))}
         </ul>
