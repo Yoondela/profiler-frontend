@@ -12,8 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useServiceBooking } from '@/components/request/contexts/ServiceBookingContext';
 import { RequestDrawer } from '@/components/request/confirm/confirm';
-import SavedAddressSelect from '@/components/request/SavedAddressSelect';
-import { useUserContext } from '@/api/context/userContext';
+import AddressSearchInput from '@/components/request/AddressSearchInput';
 
 export default function GetServicePanel({
   providerId,
@@ -30,9 +29,6 @@ export default function GetServicePanel({
     setServiceTasks,
     setNote,
   } = useServiceBooking();
-  const { userAccountCtx } = useUserContext();
-  const savedAddresses = userAccountCtx?.profile?.savedAddresses || [];
-
   const [serviceTypes, setServiceTypes] = useState(['']);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
@@ -40,7 +36,7 @@ export default function GetServicePanel({
   const [description, setDescription] = useState('');
   const [note, setNoteValue] = useState('');
   const [showConfirmDrawer, setShowConfirmDrawer] = useState(false);
-  const [savedAddressId, setSavedAddressId] = useState(null);
+  const [selectedSavedAddress, setSelectedSavedAddress] = useState(null);
 
   const MOCK_ADDRESS = {
     address:
@@ -113,6 +109,20 @@ export default function GetServicePanel({
     );
   };
 
+  const handleSavedAddressSelect = (savedAddress) => {
+    // Keep the complete result locally so Continue can pass its ID and
+    // coordinates into the shared booking context.
+    setSelectedSavedAddress(savedAddress);
+    setAddress(savedAddress.formatted);
+  };
+
+  const handleAddressChange = (nextAddress) => {
+    // Free typing is not yet geocoded in this direct-booking slice. Clear any
+    // prior saved selection so an old ID cannot be submitted with new text.
+    setAddress(nextAddress);
+    setSelectedSavedAddress(null);
+  };
+
   const handleContinue = () => {
     const cleanedServiceTypes = serviceTypes
       .map((item) => item.trim())
@@ -126,18 +136,15 @@ export default function GetServicePanel({
     setUserService(cleanedServiceTypes.join(', '));
     setUserDate(date);
     setUserTime(time);
-    const savedAddress = savedAddresses.find(
-      ({ _id }) => _id === savedAddressId
-    );
     setUserLocation(
-      savedAddress
+      selectedSavedAddress
         ? {
-            address: savedAddress.formatted,
-            placeId: savedAddress.placeId,
-            addressComponents: savedAddress.addressComponents,
-            savedAddressId: savedAddress._id,
-            lng: savedAddress.location?.coordinates?.[0],
-            lat: savedAddress.location?.coordinates?.[1],
+            address: selectedSavedAddress.formatted,
+            placeId: selectedSavedAddress.placeId,
+            addressComponents: selectedSavedAddress.addressComponents,
+            savedAddressId: selectedSavedAddress._id,
+            lng: selectedSavedAddress.location?.coordinates?.[0],
+            lat: selectedSavedAddress.location?.coordinates?.[1],
           }
         : MOCK_ADDRESS
     );
@@ -167,11 +174,6 @@ export default function GetServicePanel({
       </div>
 
       <div className="space-y-4">
-        <SavedAddressSelect
-          addresses={savedAddresses}
-          value={savedAddressId}
-          onChange={setSavedAddressId}
-        />
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Service type <span className="text-red-500">*</span>
@@ -249,11 +251,16 @@ export default function GetServicePanel({
 
           <div className="flex items-center rounded-md border bg-gray-50 px-3 py-3">
             <MapPin className="mr-3 h-4 w-4 shrink-0 text-gray-500" />
-            <div>
-              <p className="text-sm text-gray-900">{MOCK_ADDRESS.address}</p>
-              <p className="text-xs text-gray-500">Development mock address</p>
-            </div>
+            <AddressSearchInput
+              value={address}
+              onChange={handleAddressChange}
+              onSelect={handleSavedAddressSelect}
+              className="location-input w-full bg-transparent"
+            />
           </div>
+          <p className="text-xs text-gray-500">
+            If no saved address is selected, the V0.1 mock address is used.
+          </p>
         </div>
 
         <div className="space-y-2">

@@ -66,3 +66,20 @@ export const deleteSavedAddress = async (api, addressId) => {
   const res = await api.delete(`/profiles/saved-addresses/${addressId}`);
   return res.data;
 };
+
+/** Search saved addresses owned by the authenticated application user */
+export const searchSavedAddresses = async (api, query, options = {}) => {
+  // Normalize here as a second safety check; the hook also applies this rule.
+  const normalizedQuery = typeof query === 'string' ? query.trim() : '';
+  if (normalizedQuery.length < 2) return [];
+
+  // The shared API client supplies authentication. The optional signal lets
+  // the calling hook cancel a request when the user changes the query.
+  const res = await api.get('/profiles/saved-addresses/search', {
+    params: { q: normalizedQuery },
+    signal: options.signal,
+  });
+
+  // Keep the adapter's contract small: callers receive the address list only.
+  return res.data.savedAddresses || [];
+};

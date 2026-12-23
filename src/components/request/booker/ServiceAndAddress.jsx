@@ -1,25 +1,15 @@
-import { useState, useRef } from 'react';
-import { Input } from '@/components/ui/input';
+import { useState } from 'react';
 import ServiceField from '../formField/ServiceField';
 import LocationIcon from '../../../assets/icons/other/location.svg?react';
 import { useServiceBooking } from '../contexts/ServiceBookingContext';
 import { RequestDrawer } from '../confirm/confirm';
-import { Autocomplete } from '@react-google-maps/api';
-import { useCity } from '@/components/city/context/cityContext';
-import { getLatLngBounds } from '@/utils/getCityBounds';
-import SavedAddressSelect from '../SavedAddressSelect';
-import { useUserContext } from '@/api/context/userContext';
+import AddressSearchInput from '../AddressSearchInput';
 
 export default function ServiceAndAddress({ onBack }) {
   const { userService, setUserService, userLocation, setUserLocation } =
     useServiceBooking();
 
   const [showDrawer, setShowDrawer] = useState(false);
-
-  const autocompleteRef = useRef(null);
-  const { city } = useCity();
-  const { userAccountCtx } = useUserContext();
-  const savedAddresses = userAccountCtx?.profile?.savedAddresses || [];
 
   const MOCK_ADDRESS = {
     address:
@@ -76,23 +66,9 @@ export default function ServiceAndAddress({ onBack }) {
   // LOCATION HANDLER
   // ---------------------------
 
-  const handleLocationChange = () => {
-    const place = autocompleteRef.current?.getPlace();
-    if (!place) return;
-    setUserLocation({
-      address: place.formatted_address,
-      placeId: place.place_id,
-      addressComponents: place.address_components,
-    });
-  };
-
-  const handleSavedAddressChange = (addressId) => {
-    const savedAddress = savedAddresses.find(({ _id }) => _id === addressId);
-    if (!savedAddress) {
-      setUserLocation(null);
-      return;
-    }
-
+  const handleSavedAddressSelect = (savedAddress) => {
+    // Convert GeoJSON [longitude, latitude] into the existing frontend fields
+    // while preserving the saved address ID for the booking payload.
     setUserLocation({
       address: savedAddress.formatted,
       placeId: savedAddress.placeId,
@@ -101,14 +77,6 @@ export default function ServiceAndAddress({ onBack }) {
       lng: savedAddress.location?.coordinates?.[0],
       lat: savedAddress.location?.coordinates?.[1],
     });
-  };
-
-  // ---------------------------
-  // SERVICE HANDLER
-  // ---------------------------
-
-  const handleServiceChange = (e) => {
-    setUserService(e.target.value);
   };
 
   // ---------------------------
@@ -139,45 +107,15 @@ export default function ServiceAndAddress({ onBack }) {
         <h2 className="title">Service and location</h2>
         <p className="paragraph">Choose the service and where you need it.</p>
 
-        {/* SERVICE FIELD */}
         <ServiceField mode="booking" />
-
-        {/* LOCATION INPUT */}
 
         <div className="input-container">
           <LocationIcon width="20" height="20" className="location-icon" />
-          <SavedAddressSelect
-            addresses={savedAddresses}
-            value={userLocation?.savedAddressId}
-            onChange={handleSavedAddressChange}
+          <AddressSearchInput
+            value={userLocation?.address || ''}
+            onChange={(address) => setUserLocation({ address })}
+            onSelect={handleSavedAddressSelect}
           />
-
-          {typeof window !== 'undefined' && window.google ? (
-            <Autocomplete
-              onLoad={(ref) => (autocompleteRef.current = ref)}
-              onPlaceChanged={handleLocationChange}
-              options={{
-                types: ['address'],
-                componentRestrictions: { country: 'za' },
-                bounds: getLatLngBounds(city),
-                strictBounds: false,
-              }}
-            >
-              <input
-                type="text"
-                placeholder="Location"
-                className="location-input"
-                value={userLocation?.address || ''}
-                onChange={(e) =>
-                  setUserLocation({
-                    address: e.target.value,
-                  })
-                }
-              />
-            </Autocomplete>
-          ) : (
-            <Input disabled placeholder="Loading address…" />
-          )}
         </div>
 
         {/* BUTTONS */}

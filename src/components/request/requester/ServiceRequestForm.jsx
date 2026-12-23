@@ -1,29 +1,20 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 
-import { Input } from '@/components/ui/input';
 import { useServiceRequest } from '../contexts/ServiceRequestContext';
 import LocationIcon from '../../../assets/icons/other/location.svg?react';
 import ServiceField from '../formField/ServiceField';
 import { useCity } from '@/components/city/context/cityContext';
-import { getLatLngBounds } from '@/utils/getCityBounds';
 import { RequestDrawer } from '../confirm/confirm';
-import { Autocomplete } from '@react-google-maps/api';
-import SavedAddressSelect from '../SavedAddressSelect';
-import { useUserContext } from '@/api/context/userContext';
+import AddressSearchInput from '../AddressSearchInput';
 
 export default function ServiceRequestForm() {
-  // ---------------------------
-  // CONTEXT (SOURCE OF TRUTH)
-  // ---------------------------
+  // Context is the source of truth for the eventual request payload.
   const { userService, setUserService, userLocation, setUserLocation } =
     useServiceRequest();
 
   const { city } = useCity();
-  const { userAccountCtx } = useUserContext();
-  const savedAddresses = userAccountCtx?.profile?.savedAddresses || [];
-
   const MOCK_ADDRESS = {
     address:
       '5 Bridlepath Road, Nahoon Valley Park, East London, 5241, South Africa',
@@ -75,38 +66,13 @@ export default function ServiceRequestForm() {
     ],
   };
 
-  // ---------------------------
-  // LOCAL UI STATE ONLY
-  // ---------------------------
+  // This state controls only the confirmation drawer; address data stays in
+  // request context so the drawer sees the selected address.
   const [showConfirmDrawer, setShowConfirmDrawer] = useState(false);
 
-  const autocompleteRef = useRef(null);
-  const inputElementRef = useRef(null);
-
-  // ---------------------------
-  // HANDLERS
-  // ---------------------------
-  const handleServiceChange = (e) => {
-    setUserService(e.target.value);
-  };
-
-  const handleLocationChange = () => {
-    const place = autocompleteRef.current?.getPlace();
-    if (!place) return;
-    setUserLocation({
-      address: place.formatted_address,
-      placeId: place.place_id,
-      addressComponents: place.address_components,
-    });
-  };
-
-  const handleSavedAddressChange = (addressId) => {
-    const savedAddress = savedAddresses.find(({ _id }) => _id === addressId);
-    if (!savedAddress) {
-      setUserLocation(null);
-      return;
-    }
-
+  const handleSavedAddressSelect = (savedAddress) => {
+    // Convert GeoJSON [longitude, latitude] into the existing frontend fields
+    // while preserving the saved address ID for the backend payload.
     setUserLocation({
       address: savedAddress.formatted,
       placeId: savedAddress.placeId,
@@ -120,6 +86,7 @@ export default function ServiceRequestForm() {
   const handleContinue = () => {
     if (!userService) return;
     if (!userLocation?.address) {
+      // Keep the existing V0.1 smoke-test fallback when no address is entered.
       setUserLocation(MOCK_ADDRESS);
       // ensure state is applied before opening drawer
       setTimeout(() => setShowConfirmDrawer(true), 0);
@@ -140,43 +107,17 @@ export default function ServiceRequestForm() {
           Choose a service and confirm your location to begin your request.
         </p>
 
-        {/* SERVICE SELECT */}
-
         <ServiceField mode={'request'} />
 
-        {/* LOCATION INPUT */}
+        {/* Our custom address input is the only visible result list. */}
         <div className="input-container">
           <LocationIcon width="20" height="20" className="location-icon" />
-          <SavedAddressSelect
-            addresses={savedAddresses}
-            value={userLocation?.savedAddressId}
-            onChange={handleSavedAddressChange}
+          <AddressSearchInput
+            value={userLocation?.address || ''}
+            onChange={(address) => setUserLocation({ address })}
+            onSelect={handleSavedAddressSelect}
+            className="location-input pr-5"
           />
-          {typeof window !== 'undefined' && window.google ? (
-            <div className="local">
-              <Autocomplete
-                onLoad={(ref) => (autocompleteRef.current = ref)}
-                onPlaceChanged={handleLocationChange}
-                options={{
-                  types: ['address'],
-                  componentRestrictions: { country: 'za' },
-                  bounds: getLatLngBounds(city),
-                  strictBounds: false,
-                }}
-              >
-                <input
-                  type="text"
-                  placeholder="Location"
-                  className="location-input pr-5"
-                  value={userLocation?.address || ''}
-                  onChange={(e) => setUserLocation({ address: e.target.value })}
-                  ref={inputElementRef}
-                />
-              </Autocomplete>
-            </div>
-          ) : (
-            <Input disabled placeholder="Loading address…" />
-          )}
 
           {userLocation?.address && (
             <motion.button
