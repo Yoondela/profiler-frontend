@@ -1,22 +1,20 @@
 import { useState } from 'react';
-import {
-  Briefcase,
-  CalendarDays,
-  Clock3,
-  MapPin,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { Briefcase, CalendarDays, Clock3, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useServiceBooking } from '@/components/request/contexts/ServiceBookingContext';
 import { RequestDrawer } from '@/components/request/confirm/confirm';
 import AddressSearchInput from '@/components/request/AddressSearchInput';
+import { usePublicPageStore } from './publicPageStore';
+
+const normalizeServiceName = (serviceName) =>
+  serviceName.trim().replace(/\s+/g, ' ').toLowerCase();
 
 export default function GetServicePanel({
   providerId,
   providerName,
+  offeredServices = [],
   onCancel,
 }) {
   const {
@@ -29,7 +27,8 @@ export default function GetServicePanel({
     setServiceTasks,
     setNote,
   } = useServiceBooking();
-  const [serviceTypes, setServiceTypes] = useState(['']);
+  const selectedMember = usePublicPageStore((state) => state.selectedMember);
+  const [serviceType, setServiceType] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [address, setAddress] = useState('');
@@ -37,6 +36,40 @@ export default function GetServicePanel({
   const [note, setNoteValue] = useState('');
   const [showConfirmDrawer, setShowConfirmDrawer] = useState(false);
   const [selectedSavedAddress, setSelectedSavedAddress] = useState(null);
+
+  const offeredServiceNames = offeredServices
+    .map((service) => (typeof service === 'string' ? service : service?.name))
+    .filter(Boolean);
+
+  const selectedMemberServices =
+    selectedMember?.user?.portfolio?.servicesOffered;
+
+  const getServiceId = (service) =>
+    typeof service === 'string' ? service : service?._id || service?.id;
+
+  const preferredWorkerWarning = (requestedService) => {
+    if (!selectedMember || !Array.isArray(selectedMemberServices)) return false;
+
+    const requestedServiceDoc = offeredServices.find(
+      (service) =>
+        service?.name &&
+        normalizeServiceName(service.name) ===
+          normalizeServiceName(requestedService)
+    );
+
+    if (!requestedServiceDoc) return false;
+
+    const requestedServiceId = getServiceId(requestedServiceDoc);
+    return !selectedMemberServices.some(
+      (service) =>
+        getServiceId(service)?.toString() === requestedServiceId?.toString()
+    );
+  };
+
+  const preferredWorkerName =
+    selectedMember?.displayName ||
+    selectedMember?.user?.name ||
+    'Preferred worker';
 
   const MOCK_ADDRESS = {
     address:
@@ -92,23 +125,6 @@ export default function GetServicePanel({
   setBookingType('direct');
   setOwner(providerId);
 
-  const updateServiceType = (index, value) => {
-    setServiceTypes((prev) =>
-      prev.map((item, itemIndex) => (itemIndex === index ? value : item))
-    );
-  };
-
-  const addServiceType = () => {
-    setServiceTypes((prev) => [...prev, '']);
-  };
-
-  const removeServiceType = (index) => {
-    if (serviceTypes.length === 1) return;
-    setServiceTypes((prev) =>
-      prev.filter((_, itemIndex) => itemIndex !== index)
-    );
-  };
-
   const handleSavedAddressSelect = (savedAddress) => {
     // Keep the complete result locally so Continue can pass its ID and
     // coordinates into the shared booking context.
@@ -124,16 +140,24 @@ export default function GetServicePanel({
   };
 
   const handleContinue = () => {
-    const cleanedServiceTypes = serviceTypes
-      .map((item) => item.trim())
-      .filter(Boolean);
-
-    if (!cleanedServiceTypes.length || !date || !time) {
+    if (!serviceType.trim() || !date || !time) {
       alert('Please complete all required fields before continuing.');
       return;
     }
 
-    setUserService(cleanedServiceTypes.join(', '));
+    const canonicalServiceName = offeredServiceNames.find(
+      (serviceName) =>
+        normalizeServiceName(serviceName) === normalizeServiceName(serviceType)
+    );
+
+    if (!canonicalServiceName) {
+      alert(
+        `Please choose an offered service. "${serviceType.trim()}" is not available.`
+      );
+      return;
+    }
+
+    setUserService(canonicalServiceName);
     setUserDate(date);
     setUserTime(time);
     setUserLocation(
@@ -156,21 +180,20 @@ export default function GetServicePanel({
     setShowConfirmDrawer(true);
   };
 
+  const currentRequestedService = serviceType.trim();
+  const preferredWorkerDoesNotOfferService = preferredWorkerWarning(
+    currentRequestedService
+  );
+
   return (
     <section
       id="get-service-panel"
       className="mb-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
     >
       <div className="mb-5">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gray-500">
-          Book this provider
-        </p>
         <h3 className="mt-1 text-xl font-semibold text-gray-900">
           Request service from {providerName || 'this provider'}
         </h3>
-        <p className="mt-2 text-sm text-gray-600">
-          Add the details you want to send, then confirm from the drawer.
-        </p>
       </div>
 
       <div className="space-y-4">
@@ -178,38 +201,29 @@ export default function GetServicePanel({
           <label className="text-sm font-medium text-gray-700">
             Service type <span className="text-red-500">*</span>
           </label>
-          {serviceTypes.map((serviceType, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Briefcase className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <Input
-                  value={serviceType}
-                  onChange={(e) => updateServiceType(index, e.target.value)}
-                  placeholder={`Service type ${index + 1}`}
-                  className="pl-9"
-                />
-              </div>
-              {serviceTypes.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-10 w-10 shrink-0"
-                  onClick={() => removeServiceType(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full border-dashed"
-            onClick={addServiceType}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Add service type
-          </Button>
+          <div className="relative">
+            <Briefcase className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <Input
+              value={serviceType}
+              onChange={(e) => setServiceType(e.target.value)}
+              placeholder="Service type"
+              className="pl-9"
+              list="direct-booking-offered-services"
+            />
+          </div>
+          <datalist id="direct-booking-offered-services">
+            {offeredServiceNames.map((serviceName) => (
+              <option key={serviceName} value={serviceName} />
+            ))}
+          </datalist>
+          {preferredWorkerDoesNotOfferService ? (
+            <p
+              className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+              role="status"
+            >
+              {preferredWorkerName} does not offer this service.
+            </p>
+          ) : null}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

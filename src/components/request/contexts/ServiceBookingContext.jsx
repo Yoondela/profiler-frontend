@@ -14,6 +14,7 @@ export const ServiceBookingProvider = ({ children }) => {
   const [userDate, setUserDate] = useState('');
   const [userTime, setUserTime] = useState('');
   const [userService, setUserService] = useState('');
+  const [isServiceSelected, setIsServiceSelected] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
   const [subjectSize, setSubjectSize] = useState('');
   const [serviceTasks, setServiceTasks] = useState(null);
@@ -95,6 +96,8 @@ export const ServiceBookingProvider = ({ children }) => {
 
         userService,
         setUserService,
+        isServiceSelected,
+        setIsServiceSelected,
 
         userLocation,
         setUserLocation,

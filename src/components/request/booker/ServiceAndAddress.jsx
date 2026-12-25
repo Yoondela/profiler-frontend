@@ -6,8 +6,13 @@ import { RequestDrawer } from '../confirm/confirm';
 import AddressSearchInput from '../AddressSearchInput';
 
 export default function ServiceAndAddress({ onBack }) {
-  const { userService, setUserService, userLocation, setUserLocation } =
-    useServiceBooking();
+  const {
+    userService,
+    setUserService,
+    isServiceSelected,
+    userLocation,
+    setUserLocation,
+  } = useServiceBooking();
 
   const [showDrawer, setShowDrawer] = useState(false);
 
@@ -84,7 +89,7 @@ export default function ServiceAndAddress({ onBack }) {
   // ---------------------------
 
   const handleNext = () => {
-    if (!userService) return;
+    if (!userService || !isServiceSelected) return;
     if (!userLocation?.address) {
       setUserLocation(MOCK_ADDRESS);
       // ensure state is applied before opening drawer
@@ -99,7 +104,7 @@ export default function ServiceAndAddress({ onBack }) {
   // VALIDATION
   // ---------------------------
 
-  const isNextDisabled = !userService;
+  const isNextDisabled = !userService || !isServiceSelected;
 
   return (
     <div className="booker-form-container">

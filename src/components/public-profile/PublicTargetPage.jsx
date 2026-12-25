@@ -142,6 +142,7 @@ export default function PublicTargetPage() {
               <GetServicePanel
                 providerId={target.id}
                 providerName={page.displayName}
+                offeredServices={page.services}
               />
             ) : (
               <div>
