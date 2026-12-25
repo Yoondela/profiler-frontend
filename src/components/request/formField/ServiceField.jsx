@@ -8,12 +8,14 @@ import { useServiceBooking } from '../contexts/ServiceBookingContext';
 
 export default function ServiceField({ mode }) {
   // choose the correct context based on mode
+  const bookingContext = useServiceBooking();
+  const requestContext = useServiceRequest();
   const ctx =
     mode === 'booking' || mode === 'direct-booking'
-      ? useServiceBooking()
-      : useServiceRequest();
+      ? bookingContext
+      : requestContext;
 
-  const { userService, setUserService } = ctx;
+  const { userService, setUserService, setIsServiceSelected } = ctx;
 
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
@@ -93,7 +95,18 @@ export default function ServiceField({ mode }) {
 
   const handleSelect = (label) => {
     setUserService(label);
+    setIsServiceSelected(true);
     setOpen(false);
+  };
+
+  const handleInputChange = (value) => {
+    setUserService(value);
+    setIsServiceSelected(false);
+  };
+
+  const handleClear = () => {
+    setUserService('');
+    setIsServiceSelected(false);
   };
 
   return (
@@ -106,7 +119,7 @@ export default function ServiceField({ mode }) {
             ref={inputRef}
             value={userService || ''}
             placeholder="Search service"
-            onChange={(e) => setUserService(e.target.value)}
+            onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             className="dropdown w-full"
             autoComplete="off"
@@ -116,7 +129,7 @@ export default function ServiceField({ mode }) {
         {userService && (
           <motion.button
             type="button"
-            onClick={() => setUserService('')}
+            onClick={handleClear}
             initial={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}

@@ -10,6 +10,7 @@ export const ServiceRequestProvider = ({ children }) => {
   const [userId, setUserId] = useState(null);
 
   const [userService, setUserService] = useState('');
+  const [isServiceSelected, setIsServiceSelected] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
   const [subjectSize, setSubjectSize] = useState('');
   const [serviceTasks, setServiceTasks] = useState(null);
@@ -65,6 +66,8 @@ export const ServiceRequestProvider = ({ children }) => {
       value={{
         userService,
         setUserService,
+        isServiceSelected,
+        setIsServiceSelected,
         userLocation,
         setUserLocation,
         subjectSize,
