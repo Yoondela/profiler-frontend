@@ -1,27 +1,8 @@
-import { useState } from 'react';
-import { FaChevronDown } from 'react-icons/fa';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import TimeIcon from '../../../assets/icons/other/clock.svg?react';
 import CalendarIcon from '../../../assets/icons/other/calendar.svg?react';
 import { useServiceBooking } from '../contexts/ServiceBookingContext';
-
-const timeSlots = [
-  '8:00 AM',
-  '8:30 AM',
-  '9:00 AM',
-  '9:30 AM',
-  '10:00 AM',
-  '10:30 AM',
-  '11:00 AM',
-  '11:30 AM',
-  '12:00 PM',
-  '12:30 PM',
-  '1:00 PM',
-  '1:30 PM',
-  '2:00 PM',
-  '2:30 PM',
-];
+import BookingTimePicker from './BookingTimePicker';
 
 export default function TimeAndDate({ onNext }) {
   const { userDate, userTime, setUserDate, setUserTime } = useServiceBooking();
@@ -54,24 +35,7 @@ export default function TimeAndDate({ onNext }) {
           />
         </div>
 
-        <div className="dropdown-container">
-          <TimeIcon width="20" height="20" className="time-icon" />
-          <select
-            className="time-picker"
-            onChange={handleTimeChange}
-            value={userTime}
-          >
-            <option value="" disabled>
-              Select a time
-            </option>
-            {timeSlots.map((slot, index) => (
-              <option key={index} value={slot}>
-                {slot}
-              </option>
-            ))}
-          </select>
-          <FaChevronDown className="dropdown-icon" />
-        </div>
+        <BookingTimePicker value={userTime} onChange={handleTimeChange} />
 
         <button
           className="request-button"

@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Briefcase, CalendarDays, Clock3, MapPin } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CalendarDays, MapPin, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
+import BriefcaseIcon from '@/assets/icons/other/briefcase.svg?react';
 import { useServiceBooking } from '@/components/request/contexts/ServiceBookingContext';
 import { RequestDrawer } from '@/components/request/confirm/confirm';
 import AddressSearchInput from '@/components/request/AddressSearchInput';
+import BookingTimePicker from '@/components/request/booker/BookingTimePicker';
 import { usePublicPageStore } from './publicPageStore';
 
 const normalizeServiceName = (serviceName) =>
@@ -24,6 +25,8 @@ export default function GetServicePanel({
     setUserDate,
     setUserTime,
     setUserLocation,
+    setIsServiceSelected,
+    setSubjectSize,
     setServiceTasks,
     setNote,
   } = useServiceBooking();
@@ -32,14 +35,84 @@ export default function GetServicePanel({
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [address, setAddress] = useState('');
-  const [description, setDescription] = useState('');
-  const [note, setNoteValue] = useState('');
   const [showConfirmDrawer, setShowConfirmDrawer] = useState(false);
   const [selectedSavedAddress, setSelectedSavedAddress] = useState(null);
+  const [serviceSuggestionsOpen, setServiceSuggestionsOpen] = useState(false);
+  const [activeServiceIndex, setActiveServiceIndex] = useState(-1);
+  const serviceInputContainerRef = useRef(null);
+  const serviceInputRef = useRef(null);
 
   const offeredServiceNames = offeredServices
     .map((service) => (typeof service === 'string' ? service : service?.name))
     .filter(Boolean);
+
+  const normalizedServiceQuery = normalizeServiceName(serviceType);
+  const serviceSuggestions =
+    normalizedServiceQuery.length >= 2
+      ? offeredServiceNames.filter((serviceName) =>
+          normalizeServiceName(serviceName).includes(normalizedServiceQuery)
+        )
+      : [];
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!serviceInputContainerRef.current?.contains(event.target)) {
+        setServiceSuggestionsOpen(false);
+        setActiveServiceIndex(-1);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleServiceSelect = (serviceName) => {
+    setServiceType(serviceName);
+    setServiceSuggestionsOpen(false);
+    setActiveServiceIndex(-1);
+  };
+
+  const handleServiceChange = (value) => {
+    setServiceType(value);
+    setServiceSuggestionsOpen(normalizeServiceName(value).length >= 2);
+    setActiveServiceIndex(-1);
+  };
+
+  const handleServiceKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setServiceSuggestionsOpen(false);
+      setActiveServiceIndex(-1);
+      return;
+    }
+
+    if (!serviceSuggestionsOpen || serviceSuggestions.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveServiceIndex(
+        (previous) => (previous + 1) % serviceSuggestions.length
+      );
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveServiceIndex((previous) =>
+        previous <= 0 ? serviceSuggestions.length - 1 : previous - 1
+      );
+    }
+
+    if (event.key === 'Enter' && activeServiceIndex >= 0) {
+      event.preventDefault();
+      handleServiceSelect(serviceSuggestions[activeServiceIndex]);
+    }
+  };
+
+  const handleServiceClear = () => {
+    setServiceType('');
+    setServiceSuggestionsOpen(false);
+    setActiveServiceIndex(-1);
+    serviceInputRef.current?.focus();
+  };
 
   const selectedMemberServices =
     selectedMember?.user?.portfolio?.servicesOffered;
@@ -172,12 +245,24 @@ export default function GetServicePanel({
           }
         : MOCK_ADDRESS
     );
-    setServiceTasks(
-      description.trim() ? { description: description.trim() } : {}
-    );
-    setNote(note.trim());
-    setNoteValue(note.trim());
+    setSubjectSize('');
+    setServiceTasks({});
     setShowConfirmDrawer(true);
+  };
+
+  const handleCancel = () => {
+    setBookingType(null);
+    setOwner(null);
+    setUserService('');
+    setUserDate('');
+    setUserTime('');
+    setUserLocation(null);
+    setIsServiceSelected(false);
+    setSubjectSize('');
+    setServiceTasks(null);
+    setNote('');
+    setShowConfirmDrawer(false);
+    onCancel?.();
   };
 
   const currentRequestedService = serviceType.trim();
@@ -196,26 +281,88 @@ export default function GetServicePanel({
         </h3>
       </div>
 
-      <div className="space-y-4">
+      <div className="service-request-container space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Service type <span className="text-red-500">*</span>
           </label>
-          <div className="relative">
-            <Briefcase className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <Input
-              value={serviceType}
-              onChange={(e) => setServiceType(e.target.value)}
-              placeholder="Service type"
-              className="pl-9"
-              list="direct-booking-offered-services"
-            />
+          <div ref={serviceInputContainerRef} className="relative w-full">
+            <div className="dropdown-container flex items-center gap-2">
+              <BriefcaseIcon size={18} className="briefcase-icon" />
+              <div>
+                <input
+                  ref={serviceInputRef}
+                  value={serviceType}
+                  onChange={(event) => handleServiceChange(event.target.value)}
+                  onFocus={() =>
+                    setServiceSuggestionsOpen(
+                      normalizedServiceQuery.length >= 2
+                    )
+                  }
+                  onKeyDown={handleServiceKeyDown}
+                  placeholder="Search service"
+                  className="dropdown w-full"
+                  autoComplete="off"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded={
+                    serviceSuggestionsOpen && serviceSuggestions.length > 0
+                  }
+                />
+              </div>
+
+              {serviceType ? (
+                <motion.button
+                  type="button"
+                  onClick={handleServiceClear}
+                  initial={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}
+                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, scale: 0.8, filter: 'blur(2px)' }}
+                  transition={{ duration: 0.2 }}
+                  className="clear-location"
+                  aria-label="Clear service"
+                >
+                  <X size={18} />
+                </motion.button>
+              ) : null}
+            </div>
+
+            <AnimatePresence>
+              {serviceSuggestionsOpen && serviceSuggestions.length > 0 ? (
+                <motion.ul
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute z-50 mt-0 w-full rounded-md border border-gray-200 bg-white shadow-md"
+                  role="listbox"
+                >
+                  {serviceSuggestions.map((serviceName, index) => (
+                    <li
+                      key={serviceName}
+                      role="option"
+                      aria-selected={index === activeServiceIndex}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        handleServiceSelect(serviceName);
+                      }}
+                      className={`flex cursor-pointer items-center gap-2 px-4 py-2 text-sm ${
+                        index === activeServiceIndex
+                          ? 'bg-gray-100'
+                          : 'hover:bg-gray-50'
+                      }`}
+                    >
+                      <BriefcaseIcon
+                        size={14}
+                        className="briefcase-icon pb-1"
+                      />
+                      {serviceName}
+                    </li>
+                  ))}
+                </motion.ul>
+              ) : null}
+            </AnimatePresence>
           </div>
-          <datalist id="direct-booking-offered-services">
-            {offeredServiceNames.map((serviceName) => (
-              <option key={serviceName} value={serviceName} />
-            ))}
-          </datalist>
           {preferredWorkerDoesNotOfferService ? (
             <p
               className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
@@ -231,30 +378,29 @@ export default function GetServicePanel({
             <label className="text-sm font-medium text-gray-700">
               Date <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
+            <div className="input-container">
+              <CalendarDays className="calendar-icon h-5 w-5 shrink-0" />
+              <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="pl-9"
+                className="date-picker"
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
+            <label
+              htmlFor="direct-booking-time"
+              className="text-sm font-medium text-gray-700"
+            >
               Time <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
-              <Clock3 className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-              <Input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="pl-9"
-              />
-            </div>
+            <BookingTimePicker
+              id="direct-booking-time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
           </div>
         </div>
 
@@ -263,8 +409,8 @@ export default function GetServicePanel({
             Address <span className="text-red-500">*</span>
           </label>
 
-          <div className="flex items-center rounded-md border bg-gray-50 px-3 py-3">
-            <MapPin className="mr-3 h-4 w-4 shrink-0 text-gray-500" />
+          <div className="input-container">
+            <MapPin className="location-icon h-5 w-5 shrink-0" />
             <AddressSearchInput
               value={address}
               onChange={handleAddressChange}
@@ -276,32 +422,10 @@ export default function GetServicePanel({
             If no saved address is selected, the V0.1 mock address is used.
           </p>
         </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">
-            Description
-          </label>
-          <Textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add extra details about the job"
-            rows={3}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Note</label>
-          <Textarea
-            value={note}
-            onChange={(e) => setNoteValue(e.target.value)}
-            placeholder="You can leave a message for the provider"
-            rows={3}
-          />
-        </div>
       </div>
 
       <div className="mt-6 flex justify-end gap-3">
-        <Button type="button" variant="outline" onClick={onCancel}>
+        <Button type="button" variant="outline" onClick={handleCancel}>
           Cancel
         </Button>
 
