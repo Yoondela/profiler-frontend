@@ -122,7 +122,6 @@ export function RequestDrawer({ mode, open, onOpenChange }) {
     setSending(true);
     console.log('Note submitted:', note);
     setTimeout(() => {
-      setLocalNote('');
       setSending(false);
     }, 250);
   };

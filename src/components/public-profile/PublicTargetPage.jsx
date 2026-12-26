@@ -143,6 +143,7 @@ export default function PublicTargetPage() {
                 providerId={target.id}
                 providerName={page.displayName}
                 offeredServices={page.services}
+                onCancel={() => setOpenBookPanel(false)}
               />
             ) : (
               <div>
