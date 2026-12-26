@@ -16,6 +16,9 @@ const emptyDetails = {
   otherSkills: '',
 };
 
+const normalizeServiceName = (serviceName) =>
+  serviceName.trim().replace(/\s+/g, ' ').toLowerCase();
+
 export default function CompanyDetailsEditor() {
   const { portfolioDataCtx } = usePortfolioContext();
   const { getAccessTokenSilently } = useAuth0();
@@ -140,20 +143,31 @@ export default function CompanyDetailsEditor() {
     setAddressText(place.formatted_address);
   };
 
-  const addService = (service) => {
+  const addService = ({ id, name }) => {
     setServicesOffered((current) => {
-      if (current.some((selected) => selected.id === service.refId)) {
+      if (
+        current.some(
+          (selected) =>
+            normalizeServiceName(selected.name) === normalizeServiceName(name)
+        )
+      ) {
         return current;
       }
-      return [...current, { id: service.refId, name: service.label }];
+      return [...current, { id, name: name.trim() }];
     });
     setServiceSearch('');
     setServiceSuggestions([]);
   };
 
-  const removeService = (serviceId) => {
+  const addTypedService = () => {
+    if (!serviceSearch.trim()) return;
+    addService({ id: null, name: serviceSearch });
+  };
+
+  const removeService = (serviceToRemove) => {
+    const serviceKey = serviceToRemove.id || serviceToRemove.name;
     setServicesOffered((current) =>
-      current.filter((service) => service.id !== serviceId)
+      current.filter((service) => (service.id || service.name) !== serviceKey)
     );
   };
 
@@ -178,14 +192,21 @@ export default function CompanyDetailsEditor() {
           .split(',')
           .map((skill) => skill.trim())
           .filter(Boolean),
-        servicesOffered: servicesOffered.map((service) => service.id),
+        servicesOffered: servicesOffered.map(
+          (service) => service.id || service.name
+        ),
       };
       if (selectedAddress) updates.address = selectedAddress;
 
-      await axios.patch(
+      const response = await axios.patch(
         `${import.meta.env.VITE_API_URL}/company/${companyId}/edits`,
         updates,
         { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setServicesOffered(
+        (response.data.servicesOffered || [])
+          .filter(Boolean)
+          .map((service) => ({ id: service._id, name: service.name }))
       );
       if (selectedAddress) {
         setSavedAddressText(selectedAddress.formatted);
@@ -276,7 +297,9 @@ export default function CompanyDetailsEditor() {
                   <button
                     className="w-full px-3 py-2 text-left hover:bg-gray-50"
                     type="button"
-                    onClick={() => addService(service)}
+                    onClick={() =>
+                      addService({ id: service.refId, name: service.label })
+                    }
                   >
                     {service.label}
                   </button>
@@ -284,19 +307,29 @@ export default function CompanyDetailsEditor() {
               ))}
             </ul>
           ) : null}
+          {serviceSearch.trim() ? (
+            <Button
+              className="mt-2"
+              type="button"
+              variant="outline"
+              onClick={addTypedService}
+            >
+              Add “{serviceSearch.trim()}”
+            </Button>
+          ) : null}
           {servicesOffered.length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-2 text-sm font-normal">
               {servicesOffered.map((service) => (
                 <li
                   className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-slate-800"
-                  key={service.id}
+                  key={service.id || service.name}
                 >
                   {service.name}
                   <button
                     aria-label={`Remove ${service.name}`}
                     className="font-semibold text-slate-600 hover:text-slate-900"
                     type="button"
-                    onClick={() => removeService(service.id)}
+                    onClick={() => removeService(service)}
                   >
                     ×
                   </button>
