@@ -22,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useApiClient } from '@/api/useApiClient';
 import { createBooking } from '@/api/sync/SyncBooking';
 import { getUserID } from '@/api/sync/SyncUser';
+import ExaltDatePicker from '@/components/common/ExaltDatePicker';
 
 export default function GetServiceDrawer({ provider, open, onOpenChange }) {
   const api = useApiClient();
@@ -179,11 +180,10 @@ export default function GetServiceDrawer({ provider, open, onOpenChange }) {
               <label className="text-sm font-medium text-gray-700">Date</label>
               <div className="relative">
                 <CalendarDays className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                <Input
-                  type="date"
+                <ExaltDatePicker
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                  className="pl-9"
+                  onChange={setDate}
+                  className="w-full pl-9"
                 />
               </div>
             </div>

@@ -1,0 +1,83 @@
+.exalt-date-picker-wrapper {
+  display: block;
+  width: 100%;
+}
+
+.exalt-date-picker {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 23, 42, 0.16);
+  font-family: inherit;
+}
+
+.exalt-date-picker .react-datepicker__header {
+  padding: 0.75rem 0.5rem 0.5rem;
+  border-bottom: 0;
+  background: #000;
+}
+
+.exalt-date-picker .react-datepicker__current-month,
+.exalt-date-picker .react-datepicker__day-name {
+  color: #fff;
+}
+
+.exalt-date-picker .react-datepicker__current-month {
+  margin-bottom: 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.exalt-date-picker .react-datepicker__day-names {
+  margin-bottom: 0;
+  background: #000;
+}
+
+.exalt-date-picker .react-datepicker__day-name {
+  width: 2rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.exalt-date-picker .react-datepicker__navigation {
+  top: 0.7rem;
+}
+
+.exalt-date-picker .react-datepicker__navigation-icon::before {
+  border-color: #fff;
+  border-width: 2px 2px 0 0;
+}
+
+.exalt-date-picker .react-datepicker__day {
+  width: 2rem;
+  margin: 0.12rem;
+  border-radius: 9999px;
+  color: #475569;
+  line-height: 2rem;
+}
+
+.exalt-date-picker .react-datepicker__day:hover {
+  border-radius: 9999px;
+  background: #e2e8f0;
+}
+
+.exalt-date-picker .react-datepicker__day--selected,
+.exalt-date-picker .react-datepicker__day--keyboard-selected {
+  border-radius: 9999px;
+  background: var(--homepage-primary, #2f7f8c);
+  color: #fff;
+}
+
+.exalt-date-picker .react-datepicker__day--selected:hover,
+.exalt-date-picker .react-datepicker__day--keyboard-selected:hover {
+  background: var(--homepage-primary-hover, #246b76);
+}
+
+.exalt-date-picker .react-datepicker__day--today {
+  font-weight: 700;
+}
+
+.exalt-date-picker .react-datepicker__day--outside-month {
+  color: #94a3b8;
+}

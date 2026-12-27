@@ -1,8 +1,7 @@
-import DatePicker from 'react-datepicker';
-import 'react-datepicker/dist/react-datepicker.css';
 import CalendarIcon from '../../../assets/icons/other/calendar.svg?react';
 import { useServiceBooking } from '../contexts/ServiceBookingContext';
 import BookingTimePicker from './BookingTimePicker';
+import ExaltDatePicker from '../../common/ExaltDatePicker';
 
 export default function TimeAndDate({ onNext }) {
   const { userDate, userTime, setUserDate, setUserTime } = useServiceBooking();
@@ -26,8 +25,8 @@ export default function TimeAndDate({ onNext }) {
 
         <div className="input-container">
           <CalendarIcon width="20" height="20" className="calendar-icon" />
-          <DatePicker
-            selected={userDate}
+          <ExaltDatePicker
+            value={userDate}
             onChange={handleDateChange}
             className="date-picker"
             placeholderText="Select a date"
