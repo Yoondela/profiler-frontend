@@ -8,6 +8,7 @@ import { RequestDrawer } from '@/components/request/confirm/confirm';
 import AddressSearchInput from '@/components/request/AddressSearchInput';
 import BookingTimePicker from '@/components/request/booker/BookingTimePicker';
 import { usePublicPageStore } from './publicPageStore';
+import ExaltDatePicker from '@/components/common/ExaltDatePicker';
 
 const normalizeServiceName = (serviceName) =>
   serviceName.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -380,10 +381,9 @@ export default function GetServicePanel({
             </label>
             <div className="input-container">
               <CalendarDays className="calendar-icon h-5 w-5 shrink-0" />
-              <input
-                type="date"
+              <ExaltDatePicker
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={setDate}
                 className="date-picker"
               />
             </div>

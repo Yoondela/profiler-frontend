@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import ExaltDatePicker from '@/components/common/ExaltDatePicker';
 
 const MAX_TIMEOUT_DELAY = 2_147_483_647;
 
@@ -154,12 +155,11 @@ export default function HideServiceSection() {
           <label htmlFor="visibility-until" className="text-sm text-gray-600">
             Hide until
           </label>
-          <input
+          <ExaltDatePicker
             id="visibility-until"
-            type="date"
-            min={minDate}
+            minDate={minDate}
             value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
+            onChange={setSelectedDate}
             aria-invalid={selectedDateIsInvalid}
             aria-describedby={
               selectedDateIsInvalid ? 'visibility-date-error' : undefined
