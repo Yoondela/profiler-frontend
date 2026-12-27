@@ -11,7 +11,7 @@ import AddressSearchInput from '../AddressSearchInput';
 
 export default function ServiceRequestForm() {
   // Context is the source of truth for the eventual request payload.
-  const { userService, setUserService, userLocation, setUserLocation } =
+  const { userService, isServiceSelected, userLocation, setUserLocation } =
     useServiceRequest();
 
   const { city } = useCity();
@@ -84,7 +84,7 @@ export default function ServiceRequestForm() {
   };
 
   const handleContinue = () => {
-    if (!userService) return;
+    if (!userService || !isServiceSelected) return;
     if (!userLocation?.address) {
       // Keep the existing V0.1 smoke-test fallback when no address is entered.
       setUserLocation(MOCK_ADDRESS);
@@ -139,7 +139,7 @@ export default function ServiceRequestForm() {
           <button
             className="request-button"
             onClick={handleContinue}
-            disabled={!userService}
+            disabled={!userService || !isServiceSelected}
           >
             Continue
           </button>
