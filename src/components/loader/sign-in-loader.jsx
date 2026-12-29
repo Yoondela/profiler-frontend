@@ -1,19 +1,21 @@
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
 import { Spinner } from '@/components/ui/spinner';
 
-export function SigningInLoader() {
+export function SigningInLoader({ title, description }) {
   return (
-    <Empty className="w-full">
+    <Empty className="w-full" role="status" aria-live="polite" aria-busy="true">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <Spinner />
         </EmptyMedia>
-        <EmptyTitle>We are signing you in</EmptyTitle>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );

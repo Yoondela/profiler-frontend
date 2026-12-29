@@ -1,25 +1,19 @@
-import { useState } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import AvatarColors from '@/data/avatar-colors.json';
 import { useAuth0 } from '@auth0/auth0-react';
 import { usePortfolioContext } from '@/api/context/portfolioContext';
+import { toast } from 'sonner';
+import useDismissibleMenu from '@/hooks/useDismissibleMenu';
 
-import {
-  MoreVertical,
-  ScanEye,
-  Settings2,
-  SettingsIcon,
-  Copy,
-  ExternalLink,
-} from 'lucide-react';
+import { MoreVertical, ScanEye, Settings2, SettingsIcon } from 'lucide-react';
 import { PiLink } from 'react-icons/pi';
 
 export default function CompanyMenu() {
   const { user } = useAuth0();
   const { portfolioDataCtx } = usePortfolioContext();
-
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { closeMenu, isOpen, menuRef, toggleMenu, triggerRef } =
+    useDismissibleMenu();
 
   const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
   const avatarColor = AvatarColors[userInitial] || '#888';
@@ -27,27 +21,26 @@ export default function CompanyMenu() {
   const publicPageUrl = publicUrl
     ? `${window.location.origin}${publicUrl}`
     : `${window.location.origin}/`;
-
-  const toggleMenu = () => {
-    setMenuOpen((prev) => !prev);
-  };
+  const menuId = `company-options-${useId()}`;
 
   const handleCopyPublicLink = async () => {
     if (!publicUrl) return;
 
     try {
       await navigator.clipboard.writeText(publicPageUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      toast.success('Public link copied.');
+      closeMenu();
     } catch (err) {
       console.error('Failed to copy public link:', err);
+      toast.error('Could not copy the public link.');
     }
   };
 
   return (
-    <div>
+    <div ref={menuRef}>
       <div>
         <button
+          type="button"
           style={{ '--hover-color': avatarColor }}
           className="
             user-menu-company-more
@@ -56,25 +49,38 @@ export default function CompanyMenu() {
             hover:text-white
           "
           onClick={toggleMenu}
+          aria-controls={menuId}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Close company options' : 'Open company options'}
+          ref={triggerRef}
         >
           <MoreVertical size={15} />
         </button>
       </div>
 
-      {menuOpen && (
-        <div className="user-company-menu">
+      {isOpen && (
+        <div id={menuId} className="user-company-menu">
           <div className="user-company-menu-links">
-            <Link to="/concern-config" onClick={() => setMenuOpen(false)}>
+            <Link
+              to="/concern-config"
+              onClick={() => closeMenu({ restoreFocus: false })}
+            >
               <SettingsIcon size={16} className="mr-2" />
               Settings
             </Link>
-            <Link to="/concern-config" onClick={() => setMenuOpen(false)}>
+            <Link
+              to="/concern-config"
+              onClick={() => closeMenu({ restoreFocus: false })}
+            >
               <Settings2 size={16} className="mr-2" />
               Manage
             </Link>
 
             {publicUrl && (
-              <Link to={publicUrl} onClick={() => setMenuOpen(false)}>
+              <Link
+                to={publicUrl}
+                onClick={() => closeMenu({ restoreFocus: false })}
+              >
                 <ScanEye size={16} className="mr-2" />
                 Business Page
               </Link>
@@ -86,7 +92,7 @@ export default function CompanyMenu() {
               className="flex items-center w-full"
             >
               <PiLink size={16} className="mr-2" />
-              {copied ? 'Copied!' : 'Copy public link'}
+              Copy public link
             </button>
           </div>
         </div>

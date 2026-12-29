@@ -5,5 +5,10 @@ export default function AuthCallback() {
   const { error } = useAuth0();
 
   if (error) return <p>Oops! {error.message}</p>;
-  return <SigningInLoader />;
+  return (
+    <SigningInLoader
+      title="Completing sign-in…"
+      description="Please wait while we return you to Exalt."
+    />
+  );
 }

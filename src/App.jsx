@@ -52,12 +52,31 @@ function App() {
     }
   }, [isLoading, isAuthenticated, bootstrapStatus, connect, flackUser_ID]);
 
-  if (
-    isLoading ||
-    (isAuthenticated &&
-      ['authenticating', 'provisioning'].includes(bootstrapStatus))
-  ) {
-    return <SigningInLoader />;
+  if (isLoading) {
+    return (
+      <SigningInLoader
+        title="Checking your sign-in…"
+        description="Please wait while we restore your session."
+      />
+    );
+  }
+
+  if (isAuthenticated && bootstrapStatus === 'authenticating') {
+    return (
+      <SigningInLoader
+        title="Completing sign-in…"
+        description="Please wait while we confirm your account."
+      />
+    );
+  }
+
+  if (isAuthenticated && bootstrapStatus === 'provisioning') {
+    return (
+      <SigningInLoader
+        title="Setting up your account…"
+        description="Please wait while we load your profile."
+      />
+    );
   }
 
   if (isAuthenticated && bootstrapStatus !== 'ready') {
